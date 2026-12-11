@@ -1,0 +1,495 @@
+<!DOCTYPE html>
+<html lang="ne">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#2e7d32">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="बनभोज">
+<title>बनभोज व्यवस्थापन</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,"Noto Sans Devanagari",sans-serif;background:#f1f8e9;color:#1b3a1f;font-size:16px;padding-bottom:84px}
+header{background:linear-gradient(135deg,#2e7d32,#7cb342);color:#fff;padding:14px 16px;position:sticky;top:0;z-index:20;box-shadow:0 2px 6px rgba(0,0,0,.15)}
+header h1{margin:0;font-size:19px;text-shadow:0 1px 2px rgba(0,0,0,.2)}
+header .sub{font-size:13px;opacity:.95;margin-top:2px}
+main{padding:12px;max-width:760px;margin:auto}
+.page{display:none}.page.active{display:block}
+.card{background:#fff;border-radius:16px;padding:14px;margin-bottom:12px;box-shadow:0 2px 8px rgba(46,125,50,.12);border:1px solid #dcedc8}
+.card h2{margin:0 0 10px;font-size:18px;color:#2e7d32}
+.kpis{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.kpi{background:linear-gradient(135deg,#f1f8e9,#dcedc8);border-radius:14px;padding:12px}
+.kpi small{color:#33691e;font-weight:700}
+.kpi b{display:block;font-size:19px;margin-top:4px}
+input,select,textarea{width:100%;padding:13px;font-size:17px;border:2px solid #aed581;border-radius:12px;background:#fff;margin:4px 0 10px;font-family:inherit}
+input:focus,textarea:focus{outline:none;border-color:#2e7d32}
+input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+input[type=number]{-moz-appearance:textfield}
+label{font-weight:700;color:#33691e;font-size:14px}
+.btn{display:block;width:100%;padding:15px;font-size:17px;font-weight:700;border:0;border-radius:14px;background:linear-gradient(135deg,#2e7d32,#558b2f);color:#fff;box-shadow:0 3px 8px rgba(46,125,50,.35);margin:6px 0;font-family:inherit}
+.btn.light{background:#fff;color:#2e7d32;border:2px solid #aed581;box-shadow:none}
+.btn.red{background:linear-gradient(135deg,#c62828,#e53935);box-shadow:none}
+.btn.small{display:inline-block;width:auto;padding:8px 12px;font-size:14px;margin:4px 4px 4px 0;border-radius:10px}
+.row{display:flex;gap:12px;align-items:center;background:#fff;border:1px solid #dcedc8;border-radius:14px;padding:10px;margin-bottom:8px}
+.row .info{flex:1;min-width:0}
+.row .name{font-weight:700;font-size:17px}
+.muted{color:#5d7a52;font-size:14px;margin-top:3px}
+.amt{font-weight:700;color:#2e7d32;white-space:nowrap}
+.avatar{width:56px;height:56px;border-radius:50%;object-fit:cover;border:2px solid #aed581;flex:none;cursor:pointer}
+.avatar.ini{display:flex;align-items:center;justify-content:center;background:#dcedc8;color:#33691e;font-weight:700;font-size:22px;cursor:default}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.grid .m{position:relative;aspect-ratio:1/1;background:#000;border-radius:10px;overflow:hidden;cursor:pointer}
+.grid .m img,.grid .m video{width:100%;height:100%;object-fit:cover;display:block}
+.grid .m .vid{position:absolute;left:4px;bottom:4px;background:rgba(0,0,0,.6);color:#fff;font-size:12px;padding:2px 6px;border-radius:8px}
+.note{font-size:13px;color:#5d7a52;margin-top:6px}
+.hidden{display:none!important}
+nav.bottom{position:fixed;left:0;right:0;bottom:0;background:#fff;display:flex;justify-content:space-around;padding:6px 4px calc(6px + env(safe-area-inset-bottom,0px));border-top:2px solid #aed581;z-index:30;box-shadow:0 -3px 10px rgba(0,0,0,.06)}
+nav.bottom button{flex:1;border:0;background:none;padding:6px 2px;font-size:12px;color:#5d7a52;font-family:inherit;border-radius:12px}
+nav.bottom button .ic{display:block;font-size:22px;line-height:1.2}
+nav.bottom button.on{color:#2e7d32;font-weight:700;background:#f1f8e9}
+#zoomBox{position:fixed;inset:0;background:rgba(0,0,0,.9);display:none;align-items:center;justify-content:center;z-index:200;padding:12px}
+#zoomBox img,#zoomBox video{max-width:100%;max-height:92vh;border-radius:12px}
+.chip{display:inline-block;padding:6px 10px;border-radius:18px;background:#f1f8e9;border:1px solid #aed581;font-size:13px;margin:2px}
+</style>
+</head>
+<body>
+<header>
+  <h1>🧺 बनभोज व्यवस्थापन</h1>
+  <div class="sub" id="evLine">कार्यक्रम विवरण सेभ गर्नुहोस्</div>
+</header>
+
+<main>
+  <!-- सारांश -->
+  <section id="p-home" class="page active">
+    <div class="card">
+      <h2>🌿 बनभोजको विवरण</h2>
+      <label>बनभोजको नाम</label><input id="eTitle" placeholder="जस्तै: वार्षिक बनभोज २०८३">
+      <label>नेपाली मिति</label><input id="eDate" placeholder="जस्तै: २०८३-०९-१५">
+      <label>स्थान</label><input id="ePlace" placeholder="जस्तै: कुम्भेश्वर पार्क">
+      <label>स्मरणको लागि विस्तृत विवरण</label><textarea id="eDesc" rows="6" placeholder="कार्यक्रमको बारेमा विस्तृत विवरण, मुख्य घटना, सहभागीको प्रतिक्रिया आदि..."></textarea>
+      <button class="btn" onclick="saveEvent()">💾 विवरण सेभ गर्नुहोस्</button>
+      <div class="note" id="evSaved"></div>
+    </div>
+    <div class="card">
+      <h2>💰 हिसाब</h2>
+      <div class="kpis">
+        <div class="kpi"><small>जम्मा सहभागी</small><b id="kPeople">0</b></div>
+        <div class="kpi"><small>जम्मा संकलन</small><b id="kColl">रु. 0</b></div>
+        <div class="kpi"><small>सामानको खर्च</small><b id="kSpent">रु. 0</b></div>
+        <div class="kpi"><small>बाँकी रकम (मौज्दात)</small><b id="kBal">रु. 0</b></div>
+      </div>
+      <div class="note">सामानको खर्च स्वतः संकलनबाट घटेर मौज्दात देखिन्छ।</div>
+    </div>
+    <div class="card">
+      <h2>☁️ Cloud Sync</h2>
+      <label>Web App URL</label><input id="cUrl" placeholder="https://script.google.com/.../exec">
+      <label>Sync Key</label><input id="cKey" placeholder="गोप्य शब्द">
+      <button class="btn" onclick="saveCloud()">💾 सेभ र Sync</button>
+      <button class="btn light" onclick="cloudSync(false)">🔄 अहिले Sync गर्नुहोस्</button>
+      <button class="btn light" onclick="forcePush()">⬆️ यो उपकरणलाई सही मान्नुहोस्</button>
+      <div class="status" id="syncStatus" style="font-size:14px;font-weight:700;color:#33691e;margin-top:6px"></div>
+      <div class="note">फोटो र भिडियो Sync मा जाँदैनन्। सहभागी, खर्च, र विवरण Sync मा जान्छन्।</div>
+    </div>
+    <div class="card">
+      <h2>💾 Backup</h2>
+      <button class="btn light" onclick="backupJSON()">💾 Backup डाउनलोड (JSON)</button>
+      <label class="btn light" style="text-align:center;cursor:pointer">📂 Restore<input type="file" accept=".json,application/json" onchange="restoreJSON(this)" style="display:none"></label>
+      <div class="note">Backup मा फोटो र भिडियो समावेश हुँदैनन्।</div>
+    </div>
+  </section>
+
+  <!-- सहभागी -->
+  <section id="p-people" class="page">
+    <div class="card" id="pFormCard">
+      <h2 id="pFormTitle">👥 नयाँ सहभागी थप्नुहोस्</h2>
+      <label>नाम <span style="color:#c62828">*</span></label><input id="pName" placeholder="पूरा नाम">
+      <label>मोबाइल नम्बर</label><input id="pPhone" inputmode="tel">
+      <label>ठेगाना</label><input id="pAddr">
+      <label>रकम (रु.) <span style="color:#c62828">*</span></label><input id="pAmt" type="number" inputmode="decimal">
+      <label>फोटो (वैकल्पिक)</label><input type="file" accept="image/*" onchange="onPersonPhoto(this)">
+      <img id="pPrev" alt="" style="display:none;width:90px;height:90px;border-radius:50%;object-fit:cover;margin:4px 0 10px">
+      <button class="btn" id="pSaveBtn" onclick="savePerson()">💾 सेभ गर्नुहोस्</button>
+      <button class="btn light hidden" id="pCancelBtn" onclick="cancelPerson()">रद्द गर्नुहोस्</button>
+    </div>
+    <div class="card">
+      <h2>📋 सहभागी सूची</h2>
+      <input id="pSearch" placeholder="🔍 नाम वा फोन खोज्नुहोस्" oninput="renderPeople()">
+      <div class="note" id="pSum"></div>
+      <div id="pList"></div>
+    </div>
+  </section>
+
+  <!-- खर्च -->
+  <section id="p-spend" class="page">
+    <div class="card">
+      <h2>🛒 सामानको खर्च</h2>
+      <label>सामानको नाम <span style="color:#c62828">*</span></label><input id="iName" placeholder="जस्तै: खसी मासु">
+      <label>परिमाण</label><input id="iQty" type="number" inputmode="decimal" placeholder="जस्तै: 5">
+      <label>दर (रु.)</label><input id="iRate" type="number" inputmode="decimal" placeholder="जस्तै: 800">
+      <label>जम्मा रकम (रु.) — परिमाण × दर स्वतः हुन्छ, चाहेमा आफै लेख्नुहोस्</label><input id="iAmt" type="number" inputmode="decimal">
+      <label>कैफियत (वैकल्पिक)</label><input id="iNote" placeholder="जस्तै: बजार, पसलको नाम">
+      <button class="btn" onclick="addItem()">💾 खर्च थप्नुहोस्</button>
+    </div>
+    <div class="card">
+      <h2>🧾 खर्च सूची</h2>
+      <div class="note" id="iSum"></div>
+      <div id="iList"></div>
+    </div>
+  </section>
+
+  <!-- सम्झना -->
+  <section id="p-mem" class="page">
+    <div class="card">
+      <h2>📸 फोटो र भिडियो</h2>
+      <label class="btn light" style="text-align:center;cursor:pointer">📎 फोटो / भिडियो अपलोड<input type="file" multiple accept="image/*,video/*" onchange="addMedia(this)" style="display:none"></label>
+      <div class="note">फाइलहरू यही उपकरणमा सुरक्षित हुन्छन्। ठूला भिडियो भए केही समय लाग्न सक्छ।</div>
+    </div>
+    <div class="card">
+      <h2>🖼️ सम्झना (ग्यालेरी)</h2>
+      <div id="mGrid" class="grid"></div>
+      <div class="note" id="mSum"></div>
+    </div>
+  </section>
+</main>
+
+<nav class="bottom">
+  <button class="on" data-p="home" onclick="show('home')"><span class="ic">🏠</span>सारांश</button>
+  <button data-p="people" onclick="show('people')"><span class="ic">👥</span>सहभागी</button>
+  <button data-p="spend" onclick="show('spend')"><span class="ic">🛒</span>खर्च</button>
+  <button data-p="mem" onclick="show('mem')"><span class="ic">📸</span>सम्झना</button>
+</nav>
+
+<div id="zoomBox" onclick="closeZoom()"></div>
+
+<script>
+/* ================= मूल डेटा ================= */
+const KEY = "BANBHOJ_V1";
+let db = { event: { title: "", date: "", place: "", desc: "", ts: 0 }, people: [], items: [], tomb: {} };
+let editPersonId = null, personPhoto = "";
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, m => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[m]);
+const num = v => Number(String(v == null ? "" : v).replace(/,/g, "")) || 0;
+const fmt = n => "रु. " + Number(n || 0).toLocaleString("en-IN");
+const nowTs = () => Date.now();
+
+function load(){
+  try { db = Object.assign(db, JSON.parse(localStorage.getItem(KEY)) || {}); } catch(e) {}
+  db.event = db.event || { title: "", date: "", place: "", desc: "", ts: 0 };
+  db.people = Array.isArray(db.people) ? db.people : [];
+  db.items = Array.isArray(db.items) ? db.items : [];
+  db.tomb = db.tomb || {};
+}
+function save(){ try { localStorage.setItem(KEY, JSON.stringify(db)); } catch(e) { alert("डेटा सेभ हुन सकेन: " + e); } scheduleSync(); }
+
+/* ================= पेज ================= */
+function show(p){
+  ["home","people","spend","mem"].forEach(id => $("p-" + id).classList.toggle("active", id === p));
+  document.querySelectorAll("nav.bottom button").forEach(b => b.classList.toggle("on", b.dataset.p === p));
+  window.scrollTo(0, 0);
+  renderAll();
+}
+function renderAll(){ renderHome(); renderPeople(); renderItems(); renderMedia(); }
+
+function totals(){
+  const coll = db.people.reduce((a, p) => a + num(p.amount), 0);
+  const spent = db.items.reduce((a, i) => a + num(i.amount), 0);
+  return { coll, spent, bal: coll - spent };
+}
+function renderHome(){
+  const t = totals();
+  $("kPeople").textContent = db.people.length;
+  $("kColl").textContent = fmt(t.coll);
+  $("kSpent").textContent = fmt(t.spent);
+  $("kBal").textContent = fmt(t.bal);
+  $("evLine").textContent = [db.event.title || "बनभोज", db.event.date, db.event.place].filter(Boolean).join(" · ") || "कार्यक्रम विवरण सेभ गर्नुहोस्";
+  if (!$("eTitle").value && db.event.title) {
+    $("eTitle").value = db.event.title; $("eDate").value = db.event.date; $("ePlace").value = db.event.place; $("eDesc").value = db.event.desc;
+    $("evSaved").textContent = db.event.ts ? "✅ अन्तिम सेभ: " + new Date(db.event.ts).toLocaleString("ne-NP") : "";
+  }
+}
+function saveEvent(){
+  db.event = { title: $("eTitle").value.trim(), date: $("eDate").value.trim(), place: $("ePlace").value.trim(), desc: $("eDesc").value.trim(), ts: nowTs() };
+  save(); renderHome(); $("evSaved").textContent = "✅ अन्तिम सेभ: " + new Date(db.event.ts).toLocaleString("ne-NP");
+}
+
+/* ================= सहभागी ================= */
+function readPhoto(file, cb){
+  if (!file) return cb("");
+  const rd = new FileReader();
+  rd.onload = () => {
+    const im = new Image();
+    im.onload = () => {
+      const max = 240, sc = Math.min(1, max / Math.max(im.width, im.height));
+      const c = document.createElement("canvas");
+      c.width = Math.round(im.width * sc); c.height = Math.round(im.height * sc);
+      c.getContext("2d").drawImage(im, 0, 0, c.width, c.height);
+      cb(c.toDataURL("image/jpeg", 0.8));
+    };
+    im.src = rd.result;
+  };
+  rd.readAsDataURL(file);
+}
+function onPersonPhoto(input){
+  readPhoto(input.files[0], d => { personPhoto = d; $("pPrev").src = d; $("pPrev").style.display = d ? "block" : "none"; });
+}
+function clearPersonForm(){
+  editPersonId = null; personPhoto = "";
+  ["pName","pPhone","pAddr","pAmt"].forEach(i => $(i).value = "");
+  $("pPrev").style.display = "none";
+  $("pFormTitle").textContent = "👥 नयाँ सहभागी थप्नुहोस्";
+  $("pSaveBtn").textContent = "💾 सेभ गर्नुहोस्";
+  $("pCancelBtn").classList.add("hidden");
+}
+function savePerson(){
+  const name = $("pName").value.trim(), amount = num($("pAmt").value);
+  if (!name) return alert("नाम लेख्नुहोस्।");
+  if (amount <= 0) return alert("रकम लेख्नुहोस्।");
+  const data = { name, phone: $("pPhone").value.trim(), address: $("pAddr").value.trim(), amount, ts: nowTs() };
+  if (editPersonId) {
+    const p = db.people.find(x => x.id === editPersonId);
+    if (p) { Object.assign(p, data); if (personPhoto) p.photo = personPhoto; }
+  } else {
+    db.people.push(Object.assign({ id: "p" + Date.now() + Math.random().toString(36).slice(2, 6), photo: personPhoto }, data));
+  }
+  clearPersonForm(); save(); renderAll();
+}
+function editPerson(id){
+  const p = db.people.find(x => x.id === id); if (!p) return;
+  editPersonId = id; personPhoto = "";
+  $("pName").value = p.name; $("pPhone").value = p.phone || ""; $("pAddr").value = p.address || ""; $("pAmt").value = p.amount;
+  $("pPrev").src = p.photo || ""; $("pPrev").style.display = p.photo ? "block" : "none";
+  $("pFormTitle").textContent = "✏️ सहभागी सच्याउनुहोस्";
+  $("pSaveBtn").textContent = "✅ परिवर्तन सेभ गर्नुहोस्";
+  $("pCancelBtn").classList.remove("hidden");
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+function cancelPerson(){ clearPersonForm(); }
+function delPerson(id){
+  if (!confirm("यो सहभागी मेटाउने हो?")) return;
+  db.tomb["p:" + id] = nowTs();
+  db.people = db.people.filter(x => x.id !== id);
+  save(); renderAll();
+}
+function avatarHTML(p){
+  return p.photo ? `<img class="avatar" src="${p.photo}" alt="" onclick="zoomPhoto('${p.id}')">`
+                 : `<div class="avatar ini">${esc((p.name || "?").charAt(0))}</div>`;
+}
+function zoomPhoto(id){
+  const p = db.people.find(x => x.id === id); if (!p || !p.photo) return;
+  $("zoomBox").innerHTML = `<img src="${p.photo}" alt="">`; $("zoomBox").style.display = "flex";
+}
+function closeZoom(){ $("zoomBox").style.display = "none"; $("zoomBox").innerHTML = ""; }
+function renderPeople(){
+  const q = ($("pSearch") ? $("pSearch").value : "").trim().toLowerCase();
+  const list = db.people.filter(p => !q || (p.name + " " + (p.phone || "")).toLowerCase().includes(q));
+  const t = totals();
+  $("pSum").textContent = `जम्मा ${db.people.length} जना · जम्मा संकलन: ${fmt(t.coll)}`;
+  $("pList").innerHTML = list.map(p => `<div class="row">${avatarHTML(p)}
+      <div class="info"><div class="name">${esc(p.name)}</div>
+        <div class="muted">📞 ${esc(p.phone || "—")} · 📍 ${esc(p.address || "—")}</div></div>
+      <div class="amt">${fmt(p.amount)}</div>
+      <div><button class="btn small light" onclick="editPerson('${p.id}')">✏️</button><button class="btn small red" onclick="delPerson('${p.id}')">🗑</button></div>
+    </div>`).join("") || '<div class="note">कुनै सहभागी छैन</div>';
+}
+
+/* ================= खर्च ================= */
+function calcItemAmt(){
+  const q = num($("iQty").value), r = num($("iRate").value);
+  if (q && r) $("iAmt").value = q * r;
+}
+["iQty","iRate"].forEach(id => $(id).addEventListener("input", calcItemAmt));
+function addItem(){
+  const name = $("iName").value.trim();
+  const amount = num($("iAmt").value) || num($("iQty").value) * num($("iRate").value);
+  if (!name) return alert("सामानको नाम लेख्नुहोस्।");
+  if (amount <= 0) return alert("रकम लेख्नुहोस्।");
+  db.items.push({ id: "i" + Date.now() + Math.random().toString(36).slice(2, 6), name, qty: num($("iQty").value), rate: num($("iRate").value), amount, note: $("iNote").value.trim(), ts: nowTs() });
+  ["iName","iQty","iRate","iAmt","iNote"].forEach(i => $(i).value = "");
+  save(); renderAll();
+}
+function delItem(id){
+  if (!confirm("यो खर्च मेटाउने हो? मौज्दात स्वतः बढ्छ।")) return;
+  db.tomb["i:" + id] = nowTs();
+  db.items = db.items.filter(x => x.id !== id);
+  save(); renderAll();
+}
+function renderItems(){
+  const t = totals();
+  $("iSum").textContent = `सामानको जम्मा खर्च: ${fmt(t.spent)} · संकलनबाट घटेपछि मौज्दात: ${fmt(t.bal)}`;
+  $("iList").innerHTML = db.items.slice().sort((a, b) => (b.ts || 0) - (a.ts || 0)).map(i => `<div class="row">
+      <div class="info"><div class="name">${esc(i.name)}</div>
+        <div class="muted">${i.qty ? esc(i.qty) + " × " + esc(i.rate) : ""}${i.note ? " · " + esc(i.note) : ""}</div></div>
+      <div class="amt">${fmt(i.amount)}</div>
+      <div><button class="btn small red" onclick="delItem('${i.id}')">🗑</button></div>
+    </div>`).join("") || '<div class="note">कुनै खर्च छैन</div>';
+}
+
+/* ================= फोटो र भिडियो (यही उपकरणमा) ================= */
+function openMediaDB(){
+  return new Promise((res, rej) => {
+    const r = indexedDB.open("banbhoj_media", 1);
+    r.onupgradeneeded = () => r.result.createObjectStore("media", { keyPath: "id" });
+    r.onsuccess = () => res(r.result);
+    r.onerror = () => rej(r.error);
+  });
+}
+function mediaAll(dbx){
+  return new Promise((res, rej) => {
+    const q = dbx.transaction("media").objectStore("media").getAll();
+    q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error);
+  });
+}
+async function addMedia(input){
+  const files = Array.from(input.files || []);
+  if (!files.length) return;
+  const dbx = await openMediaDB();
+  for (const f of files) {
+    await new Promise((res, rej) => {
+      const tx = dbx.transaction("media", "readwrite");
+      tx.objectStore("media").put({ id: "m" + Date.now() + Math.random().toString(36).slice(2, 6), name: f.name, type: f.type, size: f.size, date: nowTs(), blob: f });
+      tx.oncomplete = res; tx.onerror = () => rej(tx.error);
+    });
+  }
+  input.value = ""; renderMedia();
+}
+async function renderMedia(){
+  if (!$("mGrid") || !window.indexedDB) return;
+  const dbx = await openMediaDB();
+  const items = (await mediaAll(dbx)).sort((a, b) => b.date - a.date);
+  $("mGrid").innerHTML = items.map(m => {
+    const url = URL.createObjectURL(m.blob);
+    const isVid = (m.type || "").startsWith("video");
+    return `<div class="m" onclick="openMedia('${m.id}')">${isVid
+      ? `<video src="${url}" muted preload="metadata"></video><span class="vid">▶ भिडियो</span>`
+      : `<img src="${url}" alt="">`}</div>`;
+  }).join("") || "";
+  $("mSum").textContent = items.length ? `जम्मा ${items.length} वटा फाइल` : "अहिलेसम्म कुनै फोटो/भिडियो छैन";
+}
+async function openMedia(id){
+  const dbx = await openMediaDB();
+  const m = await new Promise((res, rej) => { const q = dbx.transaction("media").objectStore("media").get(id); q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error); });
+  if (!m) return;
+  const url = URL.createObjectURL(m.blob);
+  const isVid = (m.type || "").startsWith("video");
+  $("zoomBox").innerHTML = (isVid ? `<video src="${url}" controls autoplay playsinline></video>` : `<img src="${url}" alt="">`)
+    + `<button class="btn small red" style="position:absolute;bottom:20px" onclick="event.stopPropagation();delMedia('${m.id}')">🗑 मेटाउनुहोस्</button>`;
+  $("zoomBox").style.display = "flex";
+}
+async function delMedia(id){
+  if (!confirm("यो फाइल मेटाउने हो?")) return;
+  const dbx = await openMediaDB();
+  await new Promise((res, rej) => { const tx = dbx.transaction("media", "readwrite"); tx.objectStore("media").delete(id); tx.oncomplete = res; tx.onerror = () => rej(tx.error); });
+  closeZoom(); renderMedia();
+}
+
+/* ================= Backup ================= */
+function backupJSON(){
+  const blob = new Blob([JSON.stringify(db, null, 2)], { type: "application/json" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "बनभोज_backup_" + new Date().toISOString().slice(0, 10) + ".json";
+  a.click();
+}
+function restoreJSON(input){
+  const file = input.files && input.files[0]; if (!file) return;
+  const rd = new FileReader();
+  rd.onload = () => {
+    try {
+      const d = JSON.parse(rd.result);
+      if (!Array.isArray(d.people) || !Array.isArray(d.items)) throw new Error("ढाँचा मिलेन");
+      if (!confirm("हालको डेटा बदलेर Backup लोड गर्ने हो?")) return;
+      db = d; load(); save(); $("eTitle").value = ""; renderAll(); alert("Restore भयो।");
+    } catch(e) { alert("Backup फाइल मिलेन: " + e.message); }
+  };
+  rd.readAsText(file);
+}
+
+/* ================= Cloud Sync ================= */
+const CFG_KEY = "BANBHOJ_CLOUD_V1";
+const getCfg = () => { try { return JSON.parse(localStorage.getItem(CFG_KEY)) || {}; } catch(e) { return {}; } };
+function setStatus(t){ const el = $("syncStatus"); if (el) el.textContent = t; }
+function saveCloud(){
+  const url = $("cUrl").value.trim(), key = $("cKey").value.trim();
+  if (!url || !key) return alert("URL र Sync Key दुवै लेख्नुहोस्।");
+  localStorage.setItem(CFG_KEY, JSON.stringify({ url, key }));
+  cloudSync(false);
+}
+async function cloudReq(action, payload){
+  const c = getCfg();
+  if (!c.url || !c.key) throw new Error("पहिले URL र Sync Key राख्नुहोस्।");
+  const res = await fetch(c.url, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ action, key: c.key, payload: payload || {} }) });
+  let d; try { d = JSON.parse(await res.text()); } catch(e) { throw new Error("Cloud जवाफ बुझिएन।"); }
+  if (!d.ok) throw new Error(d.error || "Cloud त्रुटि");
+  return d;
+}
+function mergeCloud(inc){
+  db.tomb = db.tomb || {};
+  Object.keys(inc.tomb || {}).forEach(k => { db.tomb[k] = Math.max(db.tomb[k] || 0, inc.tomb[k] || 0); });
+  if ((inc.event && inc.event.ts || 0) > (db.event.ts || 0)) db.event = JSON.parse(JSON.stringify(inc.event));
+  (inc.people || []).forEach(p => {
+    if (db.tomb["p:" + p.id]) return;
+    const old = db.people.find(x => x.id === p.id);
+    if (!old) db.people.push(JSON.parse(JSON.stringify(p)));
+    else if ((p.ts || 0) > (old.ts || 0)) Object.assign(old, JSON.parse(JSON.stringify(p)));
+  });
+  (inc.items || []).forEach(i => {
+    if (db.tomb["i:" + i.id]) return;
+    if (!db.items.some(x => x.id === i.id)) db.items.push(JSON.parse(JSON.stringify(i)));
+  });
+  db.people = db.people.filter(p => !db.tomb["p:" + p.id]);
+  db.items = db.items.filter(i => !db.tomb["i:" + i.id]);
+}
+let syncTimer = null, syncing = false;
+function scheduleSync(){
+  const c = getCfg(); if (!c.url || !c.key) return;
+  clearTimeout(syncTimer); syncTimer = setTimeout(() => cloudSync(true), 2500);
+}
+async function cloudSync(auto){
+  const c = getCfg();
+  if (!c.url || !c.key) { if (!auto) alert("पहिले URL र Sync Key राख्नुहोस्।"); return; }
+  if (syncing) return;
+  if (!navigator.onLine) return setStatus("📴 Offline — इन्टरनेट आएपछि मिल्छ");
+  syncing = true; setStatus("🔄 Sync हुँदैछ...");
+  try {
+    const r = await cloudReq("sync", {});
+    if (r.db && Array.isArray(r.db.people)) {
+      const before = JSON.stringify(db);
+      mergeCloud(r.db);
+      localStorage.setItem(KEY, JSON.stringify(db));
+      if (JSON.stringify(db) !== before) renderAll();
+    }
+    await cloudReq("push", db);
+    setStatus("✅ Sync भयो: " + new Date().toLocaleTimeString("ne-NP"));
+  } catch(e) {
+    setStatus("⚠️ Sync भएन: " + e.message);
+    if (!auto) alert("Sync असफल: " + e.message);
+  } finally { syncing = false; }
+}
+async function forcePush(){
+  if (!confirm("Cloud को डेटा यो उपकरणको डेटाले पूरै बदलिनेछ। पक्का?")) return;
+  try { await cloudReq("push", db); setStatus("✅ Cloud मा सही डेटा राखियो: " + new Date().toLocaleTimeString("ne-NP")); }
+  catch(e) { setStatus("⚠️ पठाउन सकिएन: " + e.message); }
+}
+
+/* ================= सुरु ================= */
+load();
+renderAll();
+(function(){
+  const c = getCfg();
+  if (c.url) $("cUrl").value = c.url;
+  if (c.key) $("cKey").value = c.key;
+  if (c.url && c.key) {
+    if (navigator.onLine) cloudSync(true); else setStatus("📴 Offline — इन्टरनेट आएपछि मिल्छ");
+    setInterval(function(){ if (document.visibilityState === "visible") cloudSync(true); }, 60000);
+    document.addEventListener("visibilitychange", function(){ if (document.visibilityState === "visible") cloudSync(true); });
+    window.addEventListener("online", function(){ cloudSync(true); });
+  }
+})();
+if ("serviceWorker" in navigator) window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
+</script>
+</body>
+</html>
