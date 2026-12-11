@@ -83,6 +83,7 @@ nav.bottom button.on{color:#2e7d32;font-weight:700;background:#f1f8e9}
         <div class="kpi"><small>बाँकी रकम (मौज्दात)</small><b id="kBal">रु. 0</b></div>
       </div>
       <div class="note">सामानको खर्च स्वतः संकलनबाट घटेर मौज्दात देखिन्छ।</div>
+      <button class="btn" onclick="printReport()">🖨️ प्रिन्ट / प्रिभ्यू</button>
     </div>
   </section>
 
@@ -138,10 +139,12 @@ nav.bottom button.on{color:#2e7d32;font-weight:700;background:#f1f8e9}
       <h2>🛒 सामानको खर्च</h2>
       <label>सामानको नाम <span style="color:#c62828">*</span></label><input id="iName" placeholder="जस्तै: खसी मासु">
       <label>परिमाण</label><input id="iQty" type="number" inputmode="decimal" placeholder="जस्तै: 5">
+      <label>परिमाणको एकाइ</label><input id="iUnit" placeholder="जस्तै: केजी, थान, लिटर">
       <label>दर (रु.)</label><input id="iRate" type="number" inputmode="decimal" placeholder="जस्तै: 800">
       <label>जम्मा रकम (रु.) — परिमाण × दर स्वतः हुन्छ, चाहेमा आफै लेख्नुहोस्</label><input id="iAmt" type="number" inputmode="decimal">
       <label>कैफियत (वैकल्पिक)</label><input id="iNote" placeholder="जस्तै: बजार, पसलको नाम">
-      <button class="btn" onclick="addItem()">💾 खर्च थप्नुहोस्</button>
+      <button class="btn" id="iBtn" onclick="addItem()">💾 खर्च थप्नुहोस्</button>
+      <button class="btn light hidden" id="iCancel" onclick="cancelItemEdit()">रद्द गर्नुहोस्</button>
     </div>
     <div class="card">
       <h2>🧾 खर्च सूची</h2>
@@ -312,14 +315,37 @@ function calcItemAmt(){
   if (q && r) $("iAmt").value = q * r;
 }
 ["iQty","iRate"].forEach(id => $(id).addEventListener("input", calcItemAmt));
+let editItemId = null;
+function clearItemForm(){
+  editItemId = null;
+  ["iName","iQty","iUnit","iRate","iAmt","iNote"].forEach(x => $(x).value = "");
+  $("iBtn").textContent = "💾 खर्च थप्नुहोस्";
+  $("iCancel").classList.add("hidden");
+}
+function cancelItemEdit(){ clearItemForm(); }
 function addItem(){
   const name = $("iName").value.trim();
-  const amount = num($("iAmt").value) || num($("iQty").value) * num($("iRate").value);
+  const qty = num($("iQty").value), rate = num($("iRate").value);
+  const amount = num($("iAmt").value) || qty * rate;
   if (!name) return alert("सामानको नाम लेख्नुहोस्।");
   if (amount <= 0) return alert("रकम लेख्नुहोस्।");
-  db.items.push({ id: "i" + Date.now() + Math.random().toString(36).slice(2, 6), name, qty: num($("iQty").value), rate: num($("iRate").value), amount, note: $("iNote").value.trim(), ts: nowTs() });
-  ["iName","iQty","iRate","iAmt","iNote"].forEach(i => $(i).value = "");
-  save(); renderAll();
+  const data = { name, qty, unit: $("iUnit").value.trim(), rate, amount, note: $("iNote").value.trim(), ts: nowTs() };
+  if (editItemId) {
+    const it = db.items.find(x => x.id === editItemId);
+    if (it) Object.assign(it, data);
+  } else {
+    db.items.push(Object.assign({ id: "i" + Date.now() + Math.random().toString(36).slice(2, 6) }, data));
+  }
+  clearItemForm(); save(); renderAll();
+}
+function editItem(id){
+  const it = db.items.find(x => x.id === id); if (!it) return;
+  editItemId = id;
+  $("iName").value = it.name; $("iQty").value = it.qty || ""; $("iUnit").value = it.unit || "";
+  $("iRate").value = it.rate || ""; $("iAmt").value = it.amount; $("iNote").value = it.note || "";
+  $("iBtn").textContent = "✅ परिवर्तन सेभ गर्नुहोस्";
+  $("iCancel").classList.remove("hidden");
+  $("iName").scrollIntoView({ behavior: "smooth", block: "center" });
 }
 function delItem(id){
   if (!confirm("यो खर्च मेटाउने हो? मौज्दात स्वतः बढ्छ।")) return;
@@ -332,9 +358,9 @@ function renderItems(){
   $("iSum").textContent = `सामानको जम्मा खर्च: ${fmt(t.spent)} · संकलनबाट घटेपछि मौज्दात: ${fmt(t.bal)}`;
   $("iList").innerHTML = db.items.slice().sort((a, b) => (b.ts || 0) - (a.ts || 0)).map(i => `<div class="row">
       <div class="info"><div class="name">${esc(i.name)}</div>
-        <div class="muted">${i.qty ? esc(i.qty) + " × " + esc(i.rate) : ""}${i.note ? " · " + esc(i.note) : ""}</div></div>
+        <div class="muted">${i.qty ? esc(i.qty) + (i.unit ? " " + esc(i.unit) : "") + " × " + esc(i.rate) : ""}${i.note ? " · " + esc(i.note) : ""}</div></div>
       <div class="amt">${fmt(i.amount)}</div>
-      <div><button class="btn small red" onclick="delItem('${i.id}')">🗑</button></div>
+      <div><button class="btn small light" onclick="editItem('${i.id}')">✏️</button><button class="btn small red" onclick="delItem('${i.id}')">🗑</button></div>
     </div>`).join("") || '<div class="note">कुनै खर्च छैन</div>';
 }
 
@@ -522,6 +548,40 @@ function renderCloudNow(){
   const c = getCfg();
   const el = $("cloudNow");
   if (el) el.textContent = c.url && c.key ? "☁️ Cloud जडान भएको छ (URL/Key लुकाइएको)" : "☁️ Cloud जडान छैन";
+}
+
+/* ================= प्रिन्ट रिपोर्ट ================= */
+function printReport(){
+  if (!db.people.length && !db.items.length) return alert("छाप्न कुनै डेटा छैन।");
+  const t = totals();
+  const ev = db.event || {};
+  const title = ev.title || "बनभोज";
+  let h = `<h1>${esc(title)}</h1>
+  <div>मिति: ${esc(ev.date || "—")} · स्थान: ${esc(ev.place || "—")} · छपाइ मिति: ${esc(new Date().toLocaleDateString("ne-NP"))}</div>`;
+  if (ev.desc) h += `<div style="white-space:pre-wrap;margin:6px 0">${esc(ev.desc)}</div>`;
+  h += `<h2>हिसाब सारांश</h2><table><tr><th>जम्मा सहभागी</th><th>जम्मा संकलन</th><th>जम्मा खर्च</th><th>मौज्दात</th></tr>
+    <tr><td>${db.people.length}</td><td>${fmt(t.coll)}</td><td>${fmt(t.spent)}</td><td><b>${fmt(t.bal)}</b></td></tr></table>`;
+  h += `<h2>सहभागी विवरण</h2><table><tr><th>सि.नं.</th><th>नाम</th><th>सम्पर्क</th><th>ठेगाना</th><th>रकम</th></tr>`;
+  db.people.forEach((p, i) => { h += `<tr><td>${i + 1}</td><td>${esc(p.name)}</td><td>${esc(p.phone || "")}</td><td>${esc(p.address || "")}</td><td>${fmt(p.amount)}</td></tr>`; });
+  h += `<tr><th colspan="4">जम्मा संकलन</th><th>${fmt(t.coll)}</th></tr></table>`;
+  h += `<h2>सामानको खर्च</h2><table><tr><th>सि.नं.</th><th>सामान</th><th>परिमाण × दर</th><th>कैफियत</th><th>रकम</th></tr>`;
+  db.items.forEach((i, n) => { h += `<tr><td>${n + 1}</td><td>${esc(i.name)}</td><td>${i.qty ? esc(i.qty) + (i.unit ? " " + esc(i.unit) : "") + " × " + esc(i.rate) : "—"}</td><td>${esc(i.note || "")}</td><td>${fmt(i.amount)}</td></tr>`; });
+  h += `<tr><th colspan="4">जम्मा खर्च</th><th>${fmt(t.spent)}</th></tr>
+    <tr><th colspan="4">मौज्दात (संकलन − खर्च)</th><th>${fmt(t.bal)}</th></tr></table>`;
+  openPrintWindow(h);
+}
+function openPrintWindow(body){
+  const w = window.open("", "_blank");
+  if (!w) { alert("प्रिन्ट विन्डो खुलेन। Pop-up अनुमति दिनुहोस्।"); return; }
+  w.document.write('<!DOCTYPE html><html lang="ne"><head><meta charset="utf-8"><title>छपाइ</title><style>' +
+    '@page{size:A4 portrait;margin:10mm}' +
+    'body{font-family:Arial,"Noto Sans Devanagari",sans-serif;color:#000;font-size:11px;margin:0;background:#fff}' +
+    'table{width:100%;border-collapse:collapse;margin-bottom:8px}' +
+    'th,td{border:1px solid #777;padding:4px;text-align:left;vertical-align:top;overflow-wrap:anywhere}' +
+    'th{background:#eee}h1{font-size:16px;margin:0 0 4px}h2{font-size:13px;margin:10px 0 4px}' +
+    '</style></head><body>' + body + '</body></html>');
+  w.document.close();
+  setTimeout(function(){ w.focus(); w.print(); }, 300);
 }
 
 /* ================= सुरु ================= */
