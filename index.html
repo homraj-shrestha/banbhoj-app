@@ -84,11 +84,20 @@ nav.bottom button.on{color:#2e7d32;font-weight:700;background:#f1f8e9}
       </div>
       <div class="note">सामानको खर्च स्वतः संकलनबाट घटेर मौज्दात देखिन्छ।</div>
     </div>
+  </section>
+
+  <!-- सेटिङ -->
+  <section id="p-set" class="page">
     <div class="card">
       <h2>☁️ Cloud Sync</h2>
-      <label>Web App URL</label><input id="cUrl" placeholder="https://script.google.com/.../exec">
-      <label>Sync Key</label><input id="cKey" placeholder="गोप्य शब्द">
-      <button class="btn" onclick="saveCloud()">💾 सेभ र Sync</button>
+      <div class="note" id="cloudNow"></div>
+      <button class="btn light" id="cloudOpen" onclick="openCloudEdit()">✏️ URL / Key सम्पादन (PIN चाहिन्छ)</button>
+      <div id="cloudEdit" style="display:none">
+        <label>Web App URL</label><input id="cUrl" placeholder="https://script.google.com/.../exec">
+        <label>Sync Key</label><input id="cKey" placeholder="गोप्य शब्द">
+        <button class="btn" onclick="saveCloud()">💾 सेभ र Sync</button>
+        <button class="btn light" onclick="closeCloudEdit()">बन्द गर्नुहोस्</button>
+      </div>
       <button class="btn light" onclick="cloudSync(false)">🔄 अहिले Sync गर्नुहोस्</button>
       <button class="btn light" onclick="forcePush()">⬆️ यो उपकरणलाई सही मान्नुहोस्</button>
       <div class="status" id="syncStatus" style="font-size:14px;font-weight:700;color:#33691e;margin-top:6px"></div>
@@ -161,6 +170,7 @@ nav.bottom button.on{color:#2e7d32;font-weight:700;background:#f1f8e9}
   <button data-p="people" onclick="show('people')"><span class="ic">👥</span>सहभागी</button>
   <button data-p="spend" onclick="show('spend')"><span class="ic">🛒</span>खर्च</button>
   <button data-p="mem" onclick="show('mem')"><span class="ic">📸</span>सम्झना</button>
+  <button data-p="set" onclick="show('set')"><span class="ic">⚙️</span>सेटिङ</button>
 </nav>
 
 <div id="zoomBox" onclick="closeZoom()"></div>
@@ -187,7 +197,7 @@ function save(){ try { localStorage.setItem(KEY, JSON.stringify(db)); } catch(e)
 
 /* ================= पेज ================= */
 function show(p){
-  ["home","people","spend","mem"].forEach(id => $("p-" + id).classList.toggle("active", id === p));
+  ["home","people","spend","mem","set"].forEach(id => $("p-" + id).classList.toggle("active", id === p));
   document.querySelectorAll("nav.bottom button").forEach(b => b.classList.toggle("on", b.dataset.p === p));
   window.scrollTo(0, 0);
   renderAll();
@@ -416,6 +426,7 @@ function saveCloud(){
   const url = $("cUrl").value.trim(), key = $("cKey").value.trim();
   if (!url || !key) return alert("URL र Sync Key दुवै लेख्नुहोस्।");
   localStorage.setItem(CFG_KEY, JSON.stringify({ url, key }));
+  closeCloudEdit();
   cloudSync(false);
 }
 async function cloudReq(action, payload){
@@ -475,6 +486,44 @@ async function forcePush(){
   catch(e) { setStatus("⚠️ पठाउन सकिएन: " + e.message); }
 }
 
+/* ================= Cloud सेटिङको PIN ================= */
+const PIN_KEY = "BANBHOJ_PIN_V1";
+async function hashPin(pin){
+  try {
+    const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode("banbhoj:" + pin));
+    return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, "0")).join("");
+  } catch(e) {
+    let h = 0; const t = "banbhoj:" + pin;
+    for (let i = 0; i < t.length; i++) h = (h * 31 + t.charCodeAt(i)) | 0;
+    return "f" + (h >>> 0).toString(16);
+  }
+}
+async function openCloudEdit(){
+  const saved = localStorage.getItem(PIN_KEY);
+  if (!saved) {
+    const a = (prompt("नयाँ PIN बनाउनुहोस् (कम्तीमा ४ अंक):") || "").trim();
+    if (!a) return;
+    if (a.length < 4) return alert("PIN कम्तीमा ४ अंकको हुनुपर्छ।");
+    const b = (prompt("PIN फेरि लेख्नुहोस्:") || "").trim();
+    if (a !== b) return alert("दुई PIN मिलेनन्।");
+    localStorage.setItem(PIN_KEY, await hashPin(a));
+  } else {
+    const p = (prompt("PIN लेख्नुहोस्:") || "").trim();
+    if (!p) return;
+    if ((await hashPin(p)) !== saved) return alert("PIN मिलेन।");
+  }
+  $("cloudEdit").style.display = "block"; $("cloudOpen").style.display = "none";
+}
+function closeCloudEdit(){
+  $("cloudEdit").style.display = "none"; $("cloudOpen").style.display = "block";
+  renderCloudNow();
+}
+function renderCloudNow(){
+  const c = getCfg();
+  const el = $("cloudNow");
+  if (el) el.textContent = c.url && c.key ? "☁️ Cloud जडान भएको छ (URL/Key लुकाइएको)" : "☁️ Cloud जडान छैन";
+}
+
 /* ================= सुरु ================= */
 load();
 renderAll();
@@ -482,6 +531,7 @@ renderAll();
   const c = getCfg();
   if (c.url) $("cUrl").value = c.url;
   if (c.key) $("cKey").value = c.key;
+  renderCloudNow();
   if (c.url && c.key) {
     if (navigator.onLine) cloudSync(true); else setStatus("📴 Offline — इन्टरनेट आएपछि मिल्छ");
     setInterval(function(){ if (document.visibilityState === "visible") cloudSync(true); }, 60000);
